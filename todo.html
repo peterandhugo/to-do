@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peter and Hugo To Do List</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Archivo+Black&display=swap" rel="stylesheet" />
+
+  <!-- Libraries -->
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://unpkg.com/lenis@1.3.23/dist/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    /* ================================================
+       CSS CUSTOM PROPERTIES — Token System
+    ================================================ */
+    :root {
+      --bg: #FFF8E7;
+      --ink: #111111;
+      --white: #FFFFFF;
+      --red: #FF5C5C;
+      --yellow: #FFD166;
+      --mint: #06D6A0;
+      --lavender: #C7B2FF;
+      --peach: #FFB347;
+      --border: 3px solid #111111;
+      --border-thick: 4px solid #111111;
+      --shadow: 4px 4px 0px #111111;
+      --shadow-lg: 6px 6px 0px #111111;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --font-display: 'Archivo Black', sans-serif;
+      --font-body: 'Space Grotesk', sans-serif;
+      --transition: 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ================================================
+       RESET & BASE
+    ================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Grain texture overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.4;
+    }
+
+    /* ================================================
+       SCROLL PROGRESS INDICATOR
+    ================================================ */
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      background: var(--red);
+      z-index: 9999;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    /* ================================================
+       PAGE REVEAL OVERLAY
+    ================================================ */
+    #page-reveal {
+      position: fixed;
+      inset: 0;
+      background: var(--ink);
+      z-index: 9998;
+      transform-origin: top;
+    }
+
+    /* ================================================
+       CONTAINER
+    ================================================ */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ================================================
+       DECORATIVE SHAPES
+    ================================================ */
+    .deco-shapes {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .deco-shape {
+      position: absolute;
+      border: 3px solid var(--ink);
+    }
+
+    .deco-shape-1 {
+      width: 80px; height: 80px;
+      background: var(--yellow);
+      border-radius: 50%;
+      top: 8%;
+      right: 5%;
+      box-shadow: var(--shadow);
+    }
+
+    .deco-shape-2 {
+      width: 50px; height: 50px;
+      background: var(--red);
+      top: 15%;
+      left: 3%;
+      transform: rotate(15deg);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius-sm);
+    }
+
+    .deco-shape-3 {
+      width: 40px; height: 40px;
+      background: var(--mint);
+      bottom: 10%;
+      right: 8%;
+      transform: rotate(-20deg);
+      box-shadow: var(--shadow);
+    }
+
+    .deco-shape-4 {
+      width: 60px; height: 60px;
+      background: var(--lavender);
+      bottom: 20%;
+      left: 2%;
+      border-radius: 50%;
+      box-shadow: var(--shadow);
+    }
+
+    /* ================================================
+       HERO SECTION
+    ================================================ */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 80px 20px 60px;
+      position: relative;
+    }
+
+    .hero__inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .hero__eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--yellow);
+      border: var(--border);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 3px 3px 0 var(--ink);
+      margin-bottom: 28px;
+    }
+
+    .hero__title {
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 8vw, 5.5rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 20px;
+    }
+
+    .hero__title span {
+      color: var(--red);
+      display: inline-block;
+      position: relative;
+    }
+
+    .hero__title span::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: var(--red);
+      border-radius: 3px;
+    }
+
+    .hero__subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      color: #555;
+      max-width: 520px;
+      line-height: 1.6;
+      font-weight: 500;
+      margin-bottom: 48px;
+    }
+
+    /* Stats Row */
+    .stats-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: var(--white);
+      border: var(--border-thick);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      padding: 20px 24px;
+      flex: 1;
+      min-width: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-card__label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: #777;
+    }
+
+    .stat-card__value {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .stat-card--accent { background: var(--yellow); }
+    .stat-card--mint { background: var(--mint); }
+
+    /* ================================================
+       MAIN CONTENT AREA
+    ================================================ */
+    main { padding-bottom: 100px; }
+
+    section { padding: 60px 0; }
+
+    .section-header {
+      margin-bottom: 36px;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #777;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    /* ================================================
+       CONTROLS: SEARCH + FILTER
+    ================================================ */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    /* Search Bar */
+    .search-wrapper {
+      position: relative;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #888;
+    }
+
+    #search-input {
+      width: 100%;
+      padding: 14px 16px 14px 46px;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 500;
+      background: var(--white);
+      border: var(--border-thick);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      outline: none;
+      transition: var(--transition);
+      color: var(--ink);
+    }
+
+    #search-input:focus {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    #search-input::placeholder { color: #bbb; }
+
+    /* Filter Buttons */
+    .filter-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 10px 20px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--white);
+      border: var(--border);
+      border-radius: 100px;
+      box-shadow: 3px 3px 0 var(--ink);
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--ink);
+    }
+
+    .filter-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .filter-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .filter-btn.active {
+      background: var(--ink);
+      color: var(--white);
+    }
+
+    /* ================================================
+       PROGRESS BAR SECTION
+    ================================================ */
+    .progress-section {
+      background: var(--ink);
+      border-radius: var(--radius);
+      border: var(--border-thick);
+      padding: 28px 28px 24px;
+      margin-bottom: 36px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-section::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 120px; height: 120px;
+      background: var(--yellow);
+      border-radius: 50%;
+      opacity: 0.12;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 18px;
+    }
+
+    .progress-label {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #aaa;
+    }
+
+    .progress-fraction {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      color: var(--white);
+      line-height: 1;
+    }
+
+    .progress-pct {
+      font-family: var(--font-display);
+      font-size: 2.4rem;
+      color: var(--yellow);
+      line-height: 1;
+    }
+
+    .progress-track {
+      background: #333;
+      border-radius: 100px;
+      height: 18px;
+      border: 2px solid #444;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--mint), var(--yellow));
+      border-radius: 100px;
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .progress-text {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #888;
+      font-weight: 500;
+    }
+
+    /* ================================================
+       CARD GRID
+    ================================================ */
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 600px) {
+      .card-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 960px) {
+      .card-grid { grid-template-columns: repeat(3, 1fr); }
+      .controls { flex-direction: row; align-items: flex-start; }
+      .search-wrapper { flex: 1; }
+      .filter-group { flex-shrink: 0; }
+    }
+
+    /* ================================================
+       PLAN CARD
+    ================================================ */
+    .plan-card {
+      background: var(--white);
+      border: var(--border-thick);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      padding: 22px;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      user-select: none;
+      position: relative;
+    }
+
+    .plan-card:hover {
+      transform: translate(-3px, -3px);
+      box-shadow: 9px 9px 0 var(--ink);
+    }
+
+    .plan-card:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .plan-card.completed {
+      background: #F6FFF9;
+      border-color: var(--mint);
+      box-shadow: 6px 6px 0 var(--mint);
+    }
+
+    .plan-card.completed:hover {
+      box-shadow: 9px 9px 0 var(--mint);
+    }
+
+    .plan-card__header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .plan-card__icon-wrap {
+      width: 42px;
+      height: 42px;
+      border: var(--border);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .plan-card__check {
+      width: 26px;
+      height: 26px;
+      border: 3px solid var(--ink);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    .plan-card.completed .plan-card__check {
+      background: var(--mint);
+      border-color: var(--mint);
+    }
+
+    .plan-card.completed .plan-card__check .check-icon {
+      display: block;
+    }
+
+    .check-icon { display: none; }
+
+    .plan-card__body { flex: 1; }
+
+    .plan-card__title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .plan-card.completed .plan-card__title {
+      text-decoration: line-through;
+      color: #888;
+    }
+
+    .plan-card__cat {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 100px;
+      border: 2px solid var(--ink);
+      background: var(--bg);
+    }
+
+    .plan-card.completed .plan-card__cat {
+      background: #D4F5E9;
+      border-color: var(--mint);
+    }
+
+    /* Category color accents */
+    .cat-movie    { background: #FFE8E8; }
+    .cat-food     { background: #FFF3D4; }
+    .cat-game  { background: #E8F4FF; }
+    .cat-random  { background: #F3E8FF; }
+    .cat-outdoors { background: #E8FFE8; }
+    .cat-default  { background: var(--bg); }
+
+    /* ================================================
+       EMPTY STATE
+    ================================================ */
+    .empty-state {
+      background: var(--white);
+      border: var(--border-thick);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      padding: 48px 24px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      grid-column: 1 / -1;
+    }
+
+    .empty-state.visible { display: flex; }
+
+    .empty-state__icon {
+      width: 64px; height: 64px;
+      background: var(--yellow);
+      border: var(--border);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+    }
+
+    .empty-state__title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+    }
+
+    .empty-state__sub {
+      font-size: 14px;
+      color: #888;
+    }
+
+
+    /* ================================================
+       UTILITY
+    ================================================ */
+    .visually-hidden {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    /* Floating nav dot */
+    .scroll-tip {
+      position: fixed;
+      bottom: 28px;
+      right: 24px;
+      background: var(--ink);
+      color: var(--white);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid var(--white);
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      z-index: 500;
+      transition: var(--transition);
+    }
+
+    .scroll-tip:hover {
+      transform: translate(-2px, -2px) scale(1.05);
+      box-shadow: 8px 8px 0 var(--yellow);
+      border-color: var(--yellow);
+    }
+
+    /* Card bounce animation */
+    @keyframes bounceIn {
+      0%   { transform: scale(1); }
+      30%  { transform: scale(0.94); }
+      60%  { transform: scale(1.06); }
+      80%  { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+
+    .bounce-anim {
+      animation: bounceIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 480px) {
+      .stats-row { gap: 12px; }
+      .stat-card { padding: 16px 18px; }
+      .hero { padding: 70px 16px 50px; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Scroll Progress -->
+  <div id="scroll-progress"></div>
+
+  <!-- Page Reveal -->
+  <div id="page-reveal"></div>
+
+  <!-- Scroll to Top -->
+  <button class="scroll-tip" id="scroll-top" aria-label="Scroll to top">
+    <i data-lucide="arrow-up" width="20" height="20"></i>
+  </button>
+
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="top">
+    <div class="deco-shapes" aria-hidden="true">
+      <div class="deco-shape deco-shape-1"></div>
+      <div class="deco-shape deco-shape-2"></div>
+      <div class="deco-shape deco-shape-3"></div>
+      <div class="deco-shape deco-shape-4"></div>
+    </div>
+
+    <div class="hero__inner">
+      <div class="hero__eyebrow" id="hero-eyebrow">
+        <i data-lucide="heart" width="14" height="14"></i>
+        To-do Together List
+      </div>
+
+      <h1 class="hero__title" id="hero-title">
+        Peter<br>and <span>Hugo</span><br>To Do List
+      </h1>
+
+      <p class="hero__subtitle" id="hero-sub">
+        Khusus Peter dan Hugo. <br>
+        To get to know each other more deeply.
+      </p>
+
+      <div class="stats-row" id="stats-row">
+        <div class="stat-card">
+          <span class="stat-card__label">Total Plans</span>
+          <span class="stat-card__value" id="stat-total">0</span>
+        </div>
+        <div class="stat-card stat-card--mint">
+          <span class="stat-card__label">Completed</span>
+          <span class="stat-card__value" id="stat-done">0</span>
+        </div>
+        <div class="stat-card stat-card--accent">
+          <span class="stat-card__label">Progress</span>
+          <span class="stat-card__value" id="stat-pct">0%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAIN ================= -->
+  <main>
+    <div class="container">
+
+      <!-- Progress Bar -->
+      <div class="progress-section" data-aos="fade-up" data-aos-duration="600">
+        <div class="progress-header">
+          <div>
+            <div class="progress-label">Overall Progress</div>
+            <div class="progress-fraction" id="prog-fraction">0 of 0</div>
+          </div>
+          <div class="progress-pct" id="prog-pct">0%</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p class="progress-text" id="prog-text">Keep going — every adventure starts with a plan.</p>
+      </div>
+
+      <!-- To Do List Section -->
+      <section id="plans-section">
+        <div class="section-header">
+          <div class="section-label">
+            <i data-lucide="list-todo" width="14" height="14"></i>
+            Adventures Ahead
+          </div>
+          <h2 class="section-title">Our Date Plans</h2>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+          <div class="search-wrapper">
+            <span class="search-icon"><i data-lucide="search" width="18" height="18"></i></span>
+            <input type="text" id="search-input" placeholder="Search plans..." autocomplete="off" />
+          </div>
+          <div class="filter-group">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="pending">
+              <i data-lucide="circle" width="12" height="12" style="display:inline-block;vertical-align:middle;margin-right:4px;"></i>Pending
+            </button>
+            <button class="filter-btn" data-filter="completed">
+              <i data-lucide="check-circle" width="12" height="12" style="display:inline-block;vertical-align:middle;margin-right:4px;"></i>Done
+            </button>
+          </div>
+        </div>
+
+        <!-- Card Grid -->
+        <div class="card-grid" id="card-grid">
+          <!-- Cards rendered by JS -->
+          <div class="empty-state" id="empty-state">
+            <div class="empty-state__icon">
+              <i data-lucide="sparkles" width="28" height="28"></i>
+            </div>
+            <h3 class="empty-state__title">No plans found.</h3>
+            <p class="empty-state__sub">Try a different filter or search term.</p>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /container -->
+  </main>
+
+
+
+  <!-- ========================================
+       JAVASCRIPT
+  ======================================== -->
+  <script>
+  // ================================================
+  // DATA — Edit here to add / change plans
+  // ================================================
+  const datePlans = [
+    {
+      title: "Nonton 'Ready Player One'",
+      category: "Movie ",
+      icon: "film",
+      catClass: "cat-movie",
+      status: false
+    },
+    {
+      title: "Indomie Cabe Ijo",
+      category: "Food",
+      icon: "utensils",
+      catClass: "cat-food",
+      status: false
+    },
+    {
+      title: "Spotify Session",
+      category: "Music",
+      icon: "music",
+      catClass: "cat-culture",
+      status: false
+    },
+    {
+      title: "Main Plato",
+      category: "Game",
+      icon: "gamepad-2",
+      catClass: "cat-game",
+      status: false
+    },
+    {
+      title: "Couple PFP",
+      category: "Random",
+      icon: "dices",
+      catClass: "cat-random",
+      status: false
+    },
+    {
+      title: "Quiz",
+      category: "Random",
+      icon: "dices",
+      catClass: "cat-random",
+      status: false
+    }
+  ];
+
+
+  // ================================================
+  // STATE
+  // ================================================
+  const STORAGE_KEY = 'peter-hugo-todo-v1';
+  let currentFilter = 'all';
+  let searchQuery   = '';
+
+  // Load saved statuses from localStorage
+  function loadStatuses() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const statuses = JSON.parse(saved);
+        datePlans.forEach((plan, i) => {
+          if (statuses[i] !== undefined) plan.status = statuses[i];
+        });
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function saveStatuses() {
+    const statuses = datePlans.map(p => p.status);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(statuses));
+  }
+
+
+  // ================================================
+  // RENDER CARDS
+  // ================================================
+  function renderCards() {
+    const grid  = document.getElementById('card-grid');
+    const empty = document.getElementById('empty-state');
+
+    // Remove old cards (keep empty state element)
+    const oldCards = grid.querySelectorAll('.plan-card');
+    oldCards.forEach(c => c.remove());
+
+    // Filter & search
+    let filtered = datePlans.map((p, i) => ({ ...p, idx: i }));
+
+    if (currentFilter === 'completed') filtered = filtered.filter(p => p.status);
+    if (currentFilter === 'pending')   filtered = filtered.filter(p => !p.status);
+
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      filtered = filtered.filter(p =>
+        p.title.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+      );
+    }
+
+    if (filtered.length === 0) {
+      empty.classList.add('visible');
+      return;
+    }
+
+    empty.classList.remove('visible');
+
+    filtered.forEach((plan, renderIdx) => {
+      const card = buildCard(plan, plan.idx, renderIdx);
+      grid.insertBefore(card, empty);
+    });
+
+    // Re-init lucide for new icons
+    lucide.createIcons();
+  }
+
+  function buildCard(plan, idx, renderIdx) {
+    const card = document.createElement('article');
+    card.className = 'plan-card' + (plan.status ? ' completed' : '');
+    card.setAttribute('data-idx', idx);
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', plan.title);
+
+    // Stagger AOS
+    card.setAttribute('data-aos', 'fade-up');
+    card.setAttribute('data-aos-delay', String(Math.min(renderIdx * 60, 400)));
+    card.setAttribute('data-aos-duration', '500');
+
+    card.innerHTML = `
+      <div class="plan-card__header">
+        <div class="plan-card__icon-wrap">
+          <i data-lucide="${plan.icon}" width="20" height="20"></i>
+        </div>
+        <div class="plan-card__check" aria-hidden="true">
+          <i data-lucide="check" class="check-icon" width="14" height="14" color="#111"></i>
+        </div>
+      </div>
+      <div class="plan-card__body">
+        <p class="plan-card__title">${escapeHtml(plan.title)}</p>
+        <span class="plan-card__cat ${plan.catClass}">
+          <i data-lucide="tag" width="9" height="9"></i>
+          ${escapeHtml(plan.category)}
+        </span>
+      </div>
+    `;
+
+    card.addEventListener('click', () => togglePlan(idx, card));
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePlan(idx, card); }
+    });
+
+    return card;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+
+  // ================================================
+  // TOGGLE PLAN
+  // ================================================
+  function togglePlan(idx, cardEl) {
+    datePlans[idx].status = !datePlans[idx].status;
+    saveStatuses();
+    updateStats();
+
+    // Apply bounce + class update without full re-render
+    cardEl.classList.add('bounce-anim');
+    cardEl.addEventListener('animationend', () => cardEl.classList.remove('bounce-anim'), { once: true });
+
+    if (datePlans[idx].status) {
+      cardEl.classList.add('completed');
+      // GSAP micro-bounce
+      gsap.fromTo(cardEl,
+        { y: 0, scale: 1 },
+        { y: -8, scale: 1.03, duration: 0.18, yoyo: true, repeat: 1,
+          ease: 'back.out(1.7)',
+          onComplete: () => { gsap.to(cardEl, { y: 0, scale: 1, duration: 0.12 }); }
+        }
+      );
+      spawnConfetti(cardEl);
+    } else {
+      cardEl.classList.remove('completed');
+      gsap.fromTo(cardEl, { scale: 1 }, { scale: 0.97, duration: 0.1, yoyo: true, repeat: 1 });
+    }
+
+    // Update check icon visibility
+    const checkIcon = cardEl.querySelector('.check-icon');
+    const titleEl   = cardEl.querySelector('.plan-card__title');
+    const catEl     = cardEl.querySelector('.plan-card__cat');
+
+    if (datePlans[idx].status) {
+      if (checkIcon) checkIcon.style.display = 'block';
+      if (titleEl)   titleEl.style.textDecoration = 'line-through';
+      if (catEl)     catEl.className = 'plan-card__cat';
+    } else {
+      if (checkIcon) checkIcon.style.display = 'none';
+      if (titleEl)   titleEl.style.textDecoration = '';
+      if (catEl)     catEl.className = `plan-card__cat ${datePlans[idx].catClass}`;
+    }
+  }
+
+  // ================================================
+  // CONFETTI
+  // ================================================
+  function spawnConfetti(el) {
+    const rect  = el.getBoundingClientRect();
+    const x     = (rect.left + rect.width  / 2) / window.innerWidth;
+    const y     = (rect.top  + rect.height / 2) / window.innerHeight;
+    confetti({
+      particleCount: 40,
+      spread: 55,
+      origin: { x, y },
+      colors: ['#FF5C5C', '#FFD166', '#06D6A0', '#C7B2FF', '#FFB347'],
+      scalar: 0.85
+    });
+  }
+
+
+  // ================================================
+  // STATS + PROGRESS
+  // ================================================
+  function updateStats() {
+    const total     = datePlans.length;
+    const done      = datePlans.filter(p => p.status).length;
+    const pct       = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    // Hero stats
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-done').textContent  = done;
+    document.getElementById('stat-pct').textContent   = pct + '%';
+
+    // Progress bar
+    document.getElementById('prog-fraction').textContent = `${done} of ${total}`;
+    document.getElementById('prog-pct').textContent      = pct + '%';
+
+    const fill = document.getElementById('progress-fill');
+    fill.style.width = pct + '%';
+
+    // Motivational text
+    const textEl = document.getElementById('prog-text');
+    if (pct === 0)        textEl.textContent = 'Check off your first plan!';
+    else if (pct < 25)    textEl.textContent = 'Just getting started.';
+    else if (pct < 50)    textEl.textContent = 'Making progress.';
+    else if (pct < 75)    textEl.textContent = 'More than halfway there.';
+    else if (pct < 100)   textEl.textContent = 'Almost there!';
+    else                  textEl.textContent = 'Everything done. Time to write new plans together.';
+
+    // GSAP animate the progress fill number
+    gsap.from('#prog-pct', { scale: 1.2, duration: 0.3, ease: 'back.out(2)' });
+  }
+
+
+  // ================================================
+  // FILTER + SEARCH HANDLERS
+  // ================================================
+  function initControls() {
+    // Filter buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.getAttribute('data-filter');
+        renderCards();
+        AOS.refresh();
+        lucide.createIcons();
+      });
+    });
+
+    // Search
+    document.getElementById('search-input').addEventListener('input', e => {
+      searchQuery = e.target.value.trim();
+      renderCards();
+      AOS.refresh();
+      lucide.createIcons();
+    });
+  }
+
+
+  // ================================================
+  // SCROLL PROGRESS
+  // ================================================
+  function initScrollProgress() {
+    const bar = document.getElementById('scroll-progress');
+    window.addEventListener('scroll', () => {
+      const scrolled = window.scrollY;
+      const total    = document.documentElement.scrollHeight - window.innerHeight;
+      const pct      = total > 0 ? (scrolled / total) * 100 : 0;
+      bar.style.width = pct + '%';
+    }, { passive: true });
+  }
+
+  // Scroll to top
+  document.getElementById('scroll-top').addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+
+  // ================================================
+  // PAGE REVEAL (GSAP)
+  // ================================================
+  function pageReveal() {
+    const overlay = document.getElementById('page-reveal');
+    gsap.to(overlay, {
+      scaleY: 0,
+      transformOrigin: 'top',
+      duration: 0.8,
+      ease: 'power3.inOut',
+      delay: 0.1,
+      onComplete: () => { overlay.style.display = 'none'; }
+    });
+  }
+
+  // ================================================
+  // HERO ENTRANCE (GSAP)
+  // ================================================
+  function heroEntrance() {
+    const tl = gsap.timeline({ delay: 0.5 });
+    tl.from('#hero-eyebrow',  { y: 30, opacity: 0, duration: 0.5, ease: 'back.out(1.7)' })
+      .from('#hero-title',    { y: 40, opacity: 0, duration: 0.6, ease: 'power3.out' }, '-=0.2')
+      .from('#hero-sub',      { y: 20, opacity: 0, duration: 0.5, ease: 'power2.out' }, '-=0.3')
+      .from('#stats-row > *', { y: 20, opacity: 0, stagger: 0.12, duration: 0.45, ease: 'back.out(1.5)' }, '-=0.2')
+      .from('.deco-shape',    { scale: 0, stagger: 0.1, duration: 0.4, ease: 'back.out(2)' }, '-=0.5');
+  }
+
+  // ================================================
+  // LENIS SMOOTH SCROLL
+  // ================================================
+  function initLenis() {
+    const lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+  }
+
+  // ================================================
+  // INIT
+  // ================================================
+  document.addEventListener('DOMContentLoaded', () => {
+    // Load saved data
+    loadStatuses();
+
+    // Render
+    renderCards();
+    updateStats();
+
+    // Controls
+    initControls();
+    initScrollProgress();
+
+    // Animations
+    pageReveal();
+    heroEntrance();
+    initLenis();
+
+    // AOS
+    AOS.init({ once: true, offset: 60 });
+
+    // Lucide icons
+    lucide.createIcons();
+  });
+  </script>
+</body>
+</html>
